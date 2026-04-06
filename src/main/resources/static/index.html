@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Secure ATM</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+          --green: #00ff88;
+          --green-dim: #00cc6a;
+          --green-dark: #003322;
+          --green-glow: rgba(0,255,136,0.15);
+          --red: #ff4455;
+          --amber: #ffbb00;
+          --bg: #060d0a;
+          --panel: #0a1510;
+          --border: #0d2b1a;
+          --text: #c8ffe0;
+          --text-dim: #5a8870;
+          --mono: 'Share Tech Mono', monospace;
+          --sans: 'Rajdhani', sans-serif;
+        }
+
+        body {
+          background: var(--bg);
+          color: var(--text);
+          font-family: var(--sans);
+          min-height: 100vh;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+          position: relative;
+        }
+
+        /* Scanline effect */
+        body::before {
+          content: '';
+          position: fixed;
+          inset: 0;
+          background: repeating-linear-gradient(
+            0deg,
+            transparent,
+            transparent 2px,
+            rgba(0,255,136,0.015) 2px,
+            rgba(0,255,136,0.015) 4px
+          );
+          pointer-events: none;
+          z-index: 100;
+        }
+
+        /* Grid background */
+        body::after {
+          content: '';
+          position: fixed;
+          inset: 0;
+          background-image:
+            linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+          background-size: 40px 40px;
+          pointer-events: none;
+          z-index: 0;
+        }
+
+        .atm-wrap {
+          position: relative;
+          z-index: 10;
+          width: 420px;
+          animation: bootup 0.6s ease both;
+        }
+
+        @keyframes bootup {
+          from { opacity: 0; transform: translateY(20px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Header */
+        .atm-header {
+          text-align: center;
+          margin-bottom: 8px;
+          animation: bootup 0.6s 0.1s ease both;
+        }
+        .atm-header .bank-name {
+          font-family: var(--sans);
+          font-size: 11px;
+          font-weight: 600;
+          letter-spacing: 6px;
+          color: var(--text-dim);
+          text-transform: uppercase;
+          margin-bottom: 4px;
+        }
+        .atm-header .atm-title {
+          font-family: var(--mono);
+          font-size: 28px;
+          color: var(--green);
+          text-shadow: 0 0 20px rgba(0,255,136,0.5);
+          letter-spacing: 2px;
+        }
+        .security-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          margin-top: 6px;
+          padding: 3px 10px;
+          border: 1px solid var(--border);
+          border-radius: 20px;
+          font-size: 10px;
+          letter-spacing: 3px;
+          color: var(--text-dim);
+          font-family: var(--mono);
+        }
+        .security-badge .dot {
+          width: 5px; height: 5px;
+          border-radius: 50%;
+          background: var(--green);
+          box-shadow: 0 0 6px var(--green);
+          animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+        /* Main card */
+        .atm-card {
+          background: var(--panel);
+          border: 1px solid var(--border);
+          border-radius: 4px;
+          margin-top: 16px;
+          overflow: hidden;
+          box-shadow: 0 0 60px rgba(0,255,136,0.05), inset 0 0 60px rgba(0,0,0,0.5);
+          animation: bootup 0.6s 0.2s ease both;
+        }
+
+        .card-top-bar {
+          background: var(--green-dark);
+          border-bottom: 1px solid var(--border);
+          padding: 8px 16px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .card-top-bar .label {
+          font-family: var(--mono);
+          font-size: 11px;
+          color: var(--green);
+          letter-spacing: 2px;
+        }
+        .card-top-bar .status-dot {
+          width: 6px; height: 6px;
+          border-radius: 50%;
+          background: var(--green);
+          box-shadow: 0 0 8px var(--green);
+        }
+
+        .card-body { padding: 28px 32px 32px; }
+
+        /* Screen / display area */
+        .atm-screen {
+          background: #020f07;
+          border: 1px solid var(--border);
+          border-radius: 2px;
+          padding: 16px;
+          margin-bottom: 24px;
+          min-height: 64px;
+          font-family: var(--mono);
+          font-size: 13px;
+          color: var(--green);
+          position: relative;
+          overflow: hidden;
+        }
+        .atm-screen::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(180deg, rgba(0,255,136,0.03) 0%, transparent 100%);
+        }
+        .screen-line {
+          display: flex;
+          align-items: flex-start;
+          gap: 8px;
+          line-height: 1.6;
+        }
+        .screen-line .prefix { color: var(--text-dim); flex-shrink: 0; }
+        .screen-line .msg { flex: 1; }
+        .screen-line.error .msg { color: var(--red); }
+        .screen-line.success .msg { color: var(--green); }
+        .screen-line.info .msg { color: var(--amber); }
+        .screen-line.muted .msg { color: var(--text-dim); }
+
+        /* Balance display */
+        .balance-display {
+          text-align: center;
+          padding: 8px 0 4px;
+        }
+        .balance-display .bal-label {
+          font-size: 10px;
+          letter-spacing: 4px;
+          color: var(--text-dim);
+          font-family: var(--mono);
+        }
+        .balance-display .bal-amount {
+          font-family: var(--mono);
+          font-size: 32px;
+          color: var(--green);
+          text-shadow: 0 0 20px rgba(0,255,136,0.4);
+          letter-spacing: 2px;
+          margin-top: 4px;
+        }
+
+        /* Sections (views) */
+        .view { display: none; }
+        .view.active { display: block; }
+
+        /* Form elements */
+        .field { margin-bottom: 18px; }
+        .field label {
+          display: block;
+          font-size: 10px;
+          letter-spacing: 4px;
+          color: var(--text-dim);
+          font-family: var(--mono);
+          margin-bottom: 8px;
+          text-transform: uppercase;
+        }
+        .field input {
+          width: 100%;
+          background: #020f07;
+          border: 1px solid var(--border);
+          border-radius: 2px;
+          padding: 12px 14px;
+          font-family: var(--mono);
+          font-size: 16px;
+          color: var(--green);
+          outline: none;
+          letter-spacing: 2px;
+          transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .field input::placeholder { color: var(--text-dim); letter-spacing: 1px; font-size: 13px; }
+        .field input:focus {
+          border-color: var(--green);
+          box-shadow: 0 0 12px rgba(0,255,136,0.1);
+        }
+
+        /* Buttons */
+        .btn {
+          width: 100%;
+          padding: 14px;
+          border: none;
+          border-radius: 2px;
+          font-family: var(--sans);
+          font-size: 14px;
+          font-weight: 700;
+          letter-spacing: 4px;
+          text-transform: uppercase;
+          cursor: pointer;
+          transition: all 0.15s;
+          position: relative;
+          overflow: hidden;
+        }
+        .btn::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background: white;
+          opacity: 0;
+          transition: opacity 0.15s;
+        }
+        .btn:active::after { opacity: 0.05; }
+
+        .btn-primary {
+          background: var(--green);
+          color: #020f07;
+          box-shadow: 0 0 20px rgba(0,255,136,0.2);
+        }
+        .btn-primary:hover { box-shadow: 0 0 30px rgba(0,255,136,0.35); }
+
+        .btn-ghost {
+          background: transparent;
+          color: var(--text-dim);
+          border: 1px solid var(--border);
+          margin-top: 10px;
+        }
+        .btn-ghost:hover { border-color: var(--text-dim); color: var(--text); }
+
+        .btn-danger {
+          background: transparent;
+          color: var(--red);
+          border: 1px solid rgba(255,68,85,0.3);
+          margin-top: 10px;
+        }
+        .btn-danger:hover { background: rgba(255,68,85,0.08); }
+
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* Menu grid */
+        .menu-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+          margin-bottom: 14px;
+        }
+        .menu-btn {
+          background: #020f07;
+          border: 1px solid var(--border);
+          border-radius: 2px;
+          padding: 18px 12px;
+          cursor: pointer;
+          text-align: center;
+          transition: all 0.15s;
+          color: var(--text);
+          font-family: var(--sans);
+        }
+        .menu-btn:hover {
+          border-color: var(--green);
+          background: var(--green-glow);
+          color: var(--green);
+        }
+        .menu-btn .menu-icon { font-size: 20px; margin-bottom: 6px; }
+        .menu-btn .menu-label {
+          display: block;
+          font-size: 11px;
+          letter-spacing: 3px;
+          font-weight: 600;
+          text-transform: uppercase;
+        }
+
+        /* Amount input section */
+        .amount-hint {
+          font-family: var(--mono);
+          font-size: 11px;
+          color: var(--text-dim);
+          margin-top: 6px;
+          letter-spacing: 1px;
+        }
+
+        /* Divider */
+        .divider {
+          border: none;
+          border-top: 1px solid var(--border);
+          margin: 20px 0;
+        }
+
+        /* Footer */
+        .atm-footer {
+          text-align: center;
+          margin-top: 14px;
+          font-family: var(--mono);
+          font-size: 10px;
+          color: var(--text-dim);
+          letter-spacing: 2px;
+          animation: bootup 0.6s 0.3s ease both;
+        }
+
+        /* Loading spinner */
+        .spinner {
+          display: inline-block;
+          width: 12px; height: 12px;
+          border: 2px solid var(--border);
+          border-top-color: var(--green);
+          border-radius: 50%;
+          animation: spin 0.7s linear infinite;
+          vertical-align: middle;
+          margin-right: 8px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Flicker animation for screen on transitions */
+        @keyframes flicker {
+          0%   { opacity: 0; }
+          10%  { opacity: 0.8; }
+          12%  { opacity: 0.2; }
+          14%  { opacity: 1; }
+          100% { opacity: 1; }
+        }
+        .flicker { animation: flicker 0.3s ease both; }
+
+        /* Session info bar */
+        .session-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 16px;
+          padding-bottom: 14px;
+          border-bottom: 1px solid var(--border);
+        }
+        .session-bar .card-info {
+          font-family: var(--mono);
+          font-size: 11px;
+          color: var(--text-dim);
+          letter-spacing: 1px;
+        }
+        .session-bar .card-info span { color: var(--green); }
+        .eject-btn {
+          font-family: var(--mono);
+          font-size: 10px;
+          letter-spacing: 2px;
+          color: var(--text-dim);
+          background: none;
+          border: 1px solid var(--border);
+          padding: 4px 10px;
+          border-radius: 2px;
+          cursor: pointer;
+          transition: all 0.15s;
+        }
+        .eject-btn:hover { color: var(--red); border-color: rgba(255,68,85,0.4); }
+    </style>
+</head>
+<body>
+
+<div class="atm-wrap">
+    <div class="atm-header">
+        <div class="bank-name">National Secure Bank</div>
+        <div class="atm-title">[ ATM ]</div>
+        <div class="security-badge">
+            <span class="dot"></span>
+            RSA + AES ENCRYPTED
+        </div>
+    </div>
+
+    <div class="atm-card">
+        <div class="card-top-bar">
+            <span class="label" id="top-label">CARD ENTRY</span>
+            <span class="status-dot"></span>
+        </div>
+
+        <div class="card-body">
+
+            <!-- Screen display -->
+            <div class="atm-screen" id="atm-screen">
+                <div class="screen-line muted">
+                    <span class="prefix">&gt;</span>
+                    <span class="msg">Insert card to begin secure session.</span>
+                </div>
+            </div>
+
+            <!-- VIEW: Login -->
+            <div class="view active" id="view-login">
+                <div class="field">
+                    <label>Card Number</label>
+                    <input type="text" id="card-input" maxlength="16" placeholder="XXXX XXXX XXXX XXXX" autocomplete="off"/>
+                </div>
+                <div class="field">
+                    <label>PIN</label>
+                    <input type="password" id="pin-input" maxlength="6" placeholder="● ● ● ●" autocomplete="off"/>
+                </div>
+                <button class="btn btn-primary" id="login-btn" onclick="doLogin()">AUTHENTICATE</button>
+            </div>
+
+            <!-- VIEW: Menu -->
+            <div class="view" id="view-menu">
+                <div class="session-bar">
+                    <div class="card-info">CARD <span id="session-card-display"></span></div>
+                    <button class="eject-btn" onclick="doEject()">EJECT ⏏</button>
+                </div>
+                <div class="menu-grid">
+                    <div class="menu-btn" onclick="showView('balance')">
+                        <div class="menu-icon">◈</div>
+                        <span class="menu-label">Balance</span>
+                    </div>
+                    <div class="menu-btn" onclick="showView('deposit')">
+                        <div class="menu-icon">↓</div>
+                        <span class="menu-label">Deposit</span>
+                    </div>
+                    <div class="menu-btn" onclick="showView('withdraw')">
+                        <div class="menu-icon">↑</div>
+                        <span class="menu-label">Withdraw</span>
+                    </div>
+                    <div class="menu-btn" onclick="doEject()">
+                        <div class="menu-icon">⏏</div>
+                        <span class="menu-label">Exit</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: Balance -->
+            <div class="view" id="view-balance">
+                <div class="balance-display" id="balance-display">
+                    <div class="bal-label">AVAILABLE BALANCE</div>
+                    <div class="bal-amount" id="bal-amount">Rs. ---</div>
+                </div>
+                <hr class="divider"/>
+                <button class="btn btn-ghost" onclick="showView('menu')">← BACK TO MENU</button>
+            </div>
+
+            <!-- VIEW: Deposit -->
+            <div class="view" id="view-deposit">
+                <div class="field">
+                    <label>Deposit Amount (Rs.)</label>
+                    <input type="number" id="deposit-input" placeholder="Enter amount" min="1" max="100000"/>
+                    <div class="amount-hint">Max: Rs. 1,00,000 per transaction</div>
+                </div>
+                <button class="btn btn-primary" onclick="doDeposit()">DEPOSIT</button>
+                <button class="btn btn-ghost" onclick="showView('menu')">← CANCEL</button>
+            </div>
+
+            <!-- VIEW: Withdraw -->
+            <div class="view" id="view-withdraw">
+                <div class="field">
+                    <label>Withdrawal Amount (Rs.)</label>
+                    <input type="number" id="withdraw-input" placeholder="Multiples of 100" min="100" max="20000" step="100"/>
+                    <div class="amount-hint">Max: Rs. 20,000 · Multiples of 100 only</div>
+                </div>
+
+                <!-- Quick amount buttons -->
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px;">
+                    <button class="menu-btn" style="padding:10px 6px" onclick="setWithdrawAmount(500)"><span class="menu-label" style="letter-spacing:1px">₹500</span></button>
+                    <button class="menu-btn" style="padding:10px 6px" onclick="setWithdrawAmount(1000)"><span class="menu-label" style="letter-spacing:1px">₹1,000</span></button>
+                    <button class="menu-btn" style="padding:10px 6px" onclick="setWithdrawAmount(2000)"><span class="menu-label" style="letter-spacing:1px">₹2,000</span></button>
+                    <button class="menu-btn" style="padding:10px 6px" onclick="setWithdrawAmount(5000)"><span class="menu-label" style="letter-spacing:1px">₹5,000</span></button>
+                    <button class="menu-btn" style="padding:10px 6px" onclick="setWithdrawAmount(10000)"><span class="menu-label" style="letter-spacing:1px">₹10,000</span></button>
+                    <button class="menu-btn" style="padding:10px 6px" onclick="setWithdrawAmount(20000)"><span class="menu-label" style="letter-spacing:1px">₹20,000</span></button>
+                </div>
+
+                <button class="btn btn-primary" onclick="doWithdraw()">WITHDRAW</button>
+                <button class="btn btn-ghost" onclick="showView('menu')">← CANCEL</button>
+            </div>
+
+        </div><!-- card-body -->
+    </div><!-- atm-card -->
+
+    <div class="atm-footer">
+        SECURE CHANNEL · TLS ENCRYPTED · SESSION PROTECTED
+    </div>
+</div>
+
+<script>
+    const API = 'http://localhost:8080/api/atm/transaction';
+
+    let sessionCard = null;
+    let sessionPin  = null;
+
+    // ── View switching ──────────────────────────────────────────────────────────
+    function showView(name) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + name).classList.add('active', 'flicker');
+      setTimeout(() => document.getElementById('view-' + name).classList.remove('flicker'), 400);
+
+      const labels = {
+        login:    'CARD ENTRY',
+        menu:     'SELECT TRANSACTION',
+        balance:  'BALANCE INQUIRY',
+        deposit:  'DEPOSIT FUNDS',
+        withdraw: 'CASH WITHDRAWAL'
+      };
+      document.getElementById('top-label').textContent = labels[name] || name.toUpperCase();
+
+      if (name === 'balance') fetchBalance();
+    }
+
+    // ── Screen display ──────────────────────────────────────────────────────────
+    function setScreen(msg, type = 'muted') {
+      const screen = document.getElementById('atm-screen');
+      screen.innerHTML = `
+        <div class="screen-line ${type} flicker">
+          <span class="prefix">&gt;</span>
+          <span class="msg">${msg}</span>
+        </div>`;
+    }
+
+    function setScreenLoading(msg) {
+      document.getElementById('atm-screen').innerHTML = `
+        <div class="screen-line muted flicker">
+          <span class="prefix">&gt;</span>
+          <span class="msg"><span class="spinner"></span>${msg}</span>
+        </div>`;
+    }
+
+    // ── API call ────────────────────────────────────────────────────────────────
+    async function callAPI(type, amount = 0) {
+      const body = JSON.stringify({
+        card:   sessionCard,
+        pin:    sessionPin,
+        type:   type,
+        amount: amount
+      });
+
+      const res  = await fetch(API, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    body
+      });
+      return await res.json();
+    }
+
+    // ── Login ───────────────────────────────────────────────────────────────────
+    async function doLogin() {
+      const card = document.getElementById('card-input').value.replace(/\s/g, '');
+      const pin  = document.getElementById('pin-input').value.trim();
+
+      if (card.length !== 16) { setScreen('Card number must be 16 digits.', 'error'); return; }
+      if (pin.length < 4 || pin.length > 6) { setScreen('PIN must be 4-6 digits.', 'error'); return; }
+
+      sessionCard = card;
+      sessionPin  = pin;
+
+      setScreenLoading('Establishing encrypted channel...');
+      document.getElementById('login-btn').disabled = true;
+
+      try {
+        const data = await callAPI('BALANCE');
+
+        if (data.status === 'ERROR') {
+          setScreen(data.message, 'error');
+          sessionCard = null;
+          sessionPin  = null;
+          document.getElementById('login-btn').disabled = false;
+          return;
+        }
+
+        // Success
+        setScreen('Authentication successful. Session active.', 'success');
+        document.getElementById('session-card-display').textContent =
+          '**** **** **** ' + card.slice(-4);
+
+        setTimeout(() => showView('menu'), 800);
+
+      } catch (e) {
+        setScreen('Cannot reach server. Is the backend running on :8080?', 'error');
+        sessionCard = null;
+        sessionPin  = null;
+        document.getElementById('login-btn').disabled = false;
+      }
+    }
+
+    // ── Balance ─────────────────────────────────────────────────────────────────
+    async function fetchBalance() {
+      setScreen('Fetching balance...', 'muted');
+      document.getElementById('bal-amount').textContent = 'Rs. ---';
+
+      try {
+        const data = await callAPI('BALANCE');
+        if (data.status === 'SUCCESS') {
+          document.getElementById('bal-amount').textContent =
+            'Rs. ' + Number(data.balance).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+          setScreen('Balance retrieved successfully.', 'success');
+        } else {
+          setScreen(data.message, 'error');
+        }
+      } catch (e) {
+        setScreen('Network error.', 'error');
+      }
+    }
+
+    // ── Deposit ─────────────────────────────────────────────────────────────────
+    async function doDeposit() {
+      const amount = parseFloat(document.getElementById('deposit-input').value);
+      if (!amount || amount <= 0) { setScreen('Enter a valid deposit amount.', 'error'); return; }
+
+      setScreenLoading('Processing deposit...');
+
+      try {
+        const data = await callAPI('DEPOSIT', amount);
+        if (data.status === 'SUCCESS') {
+          setScreen(data.message, 'success');
+          document.getElementById('deposit-input').value = '';
+          setTimeout(() => showView('menu'), 1500);
+        } else {
+          setScreen(data.message, 'error');
+        }
+      } catch (e) {
+        setScreen('Network error.', 'error');
+      }
+    }
+
+    // ── Withdraw ────────────────────────────────────────────────────────────────
+    function setWithdrawAmount(val) {
+      document.getElementById('withdraw-input').value = val;
+    }
+
+    async function doWithdraw() {
+      const amount = parseFloat(document.getElementById('withdraw-input').value);
+      if (!amount || amount <= 0) { setScreen('Enter a valid withdrawal amount.', 'error'); return; }
+
+      setScreenLoading('Processing withdrawal...');
+
+      try {
+        const data = await callAPI('WITHDRAW', amount);
+        if (data.status === 'SUCCESS') {
+          setScreen(data.message, 'success');
+          document.getElementById('withdraw-input').value = '';
+          setTimeout(() => showView('menu'), 1800);
+        } else {
+          setScreen(data.message, 'error');
+          if (data.code === 'CARD_LOCKED') {
+            setTimeout(() => doEject(), 2000);
+          }
+        }
+      } catch (e) {
+        setScreen('Network error.', 'error');
+      }
+    }
+
+    // ── Eject ───────────────────────────────────────────────────────────────────
+    function doEject() {
+      sessionCard = null;
+      sessionPin  = null;
+      document.getElementById('card-input').value = '';
+      document.getElementById('pin-input').value  = '';
+      document.getElementById('login-btn').disabled = false;
+      setScreen('Card ejected. Thank you for banking with us.', 'info');
+      setTimeout(() => {
+        setScreen('Insert card to begin secure session.', 'muted');
+        showView('login');
+      }, 1500);
+    }
+
+    // Enter key support
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        const activeView = document.querySelector('.view.active')?.id;
+        if (activeView === 'view-login')    doLogin();
+        if (activeView === 'view-deposit')  doDeposit();
+        if (activeView === 'view-withdraw') doWithdraw();
+      }
+    });
+
+    // Format card number with spaces as user types
+    document.getElementById('card-input').addEventListener('input', function() {
+      let v = this.value.replace(/\D/g, '').slice(0, 16);
+      this.value = v;
+    });
+</script>
+</body>
+</html>
