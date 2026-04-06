@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Secure ATM</title>
+    <title>Secure ATM — Crypto Demo</title>
     <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -12,11 +12,14 @@
           --green: #00ff88;
           --green-dim: #00cc6a;
           --green-dark: #003322;
-          --green-glow: rgba(0,255,136,0.15);
+          --green-glow: rgba(0,255,136,0.10);
           --red: #ff4455;
           --amber: #ffbb00;
+          --blue: #44aaff;
+          --purple: #bb88ff;
           --bg: #060d0a;
           --panel: #0a1510;
+          --panel2: #0c1a13;
           --border: #0d2b1a;
           --text: #c8ffe0;
           --text-dim: #5a8870;
@@ -30,392 +33,182 @@
           font-family: var(--sans);
           min-height: 100vh;
           display: flex;
-          align-items: center;
+          align-items: flex-start;
           justify-content: center;
-          overflow: hidden;
-          position: relative;
+          padding: 32px 16px;
+          gap: 24px;
         }
 
-        /* Scanline effect */
         body::before {
           content: '';
-          position: fixed;
-          inset: 0;
-          background: repeating-linear-gradient(
-            0deg,
-            transparent,
-            transparent 2px,
-            rgba(0,255,136,0.015) 2px,
-            rgba(0,255,136,0.015) 4px
-          );
-          pointer-events: none;
-          z-index: 100;
+          position: fixed; inset: 0;
+          background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,136,0.012) 2px, rgba(0,255,136,0.012) 4px);
+          pointer-events: none; z-index: 100;
         }
-
-        /* Grid background */
         body::after {
           content: '';
-          position: fixed;
-          inset: 0;
-          background-image:
-            linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+          position: fixed; inset: 0;
+          background-image: linear-gradient(rgba(0,255,136,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,136,0.025) 1px, transparent 1px);
           background-size: 40px 40px;
-          pointer-events: none;
-          z-index: 0;
+          pointer-events: none; z-index: 0;
         }
 
-        .atm-wrap {
-          position: relative;
-          z-index: 10;
-          width: 420px;
-          animation: bootup 0.6s ease both;
-        }
+        @keyframes bootup { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+        @keyframes pulse  { 0%,100%{opacity:1} 50%{opacity:0.3} }
+        @keyframes spin   { to { transform:rotate(360deg); } }
+        @keyframes stepIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
 
-        @keyframes bootup {
-          from { opacity: 0; transform: translateY(20px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
+        /* ─── ATM PANEL ─── */
+        .atm-wrap { position:relative; z-index:10; width:400px; flex-shrink:0; animation:bootup 0.5s ease both; }
 
-        /* Header */
-        .atm-header {
-          text-align: center;
-          margin-bottom: 8px;
-          animation: bootup 0.6s 0.1s ease both;
-        }
-        .atm-header .bank-name {
-          font-family: var(--sans);
-          font-size: 11px;
-          font-weight: 600;
-          letter-spacing: 6px;
-          color: var(--text-dim);
-          text-transform: uppercase;
-          margin-bottom: 4px;
-        }
-        .atm-header .atm-title {
-          font-family: var(--mono);
-          font-size: 28px;
-          color: var(--green);
-          text-shadow: 0 0 20px rgba(0,255,136,0.5);
-          letter-spacing: 2px;
-        }
+        .atm-header { text-align:center; margin-bottom:10px; }
+        .bank-name  { font-size:10px; letter-spacing:6px; color:var(--text-dim); font-family:var(--mono); margin-bottom:4px; }
+        .atm-title  { font-family:var(--mono); font-size:26px; color:var(--green); text-shadow:0 0 20px rgba(0,255,136,0.4); }
         .security-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          margin-top: 6px;
-          padding: 3px 10px;
-          border: 1px solid var(--border);
-          border-radius: 20px;
-          font-size: 10px;
-          letter-spacing: 3px;
-          color: var(--text-dim);
-          font-family: var(--mono);
+          display:inline-flex; align-items:center; gap:6px; margin-top:6px;
+          padding:3px 10px; border:1px solid var(--border); border-radius:20px;
+          font-size:10px; letter-spacing:3px; color:var(--text-dim); font-family:var(--mono);
         }
-        .security-badge .dot {
-          width: 5px; height: 5px;
-          border-radius: 50%;
-          background: var(--green);
-          box-shadow: 0 0 6px var(--green);
-          animation: pulse 2s infinite;
-        }
-        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+        .security-badge .dot { width:5px;height:5px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse 2s infinite; }
 
-        /* Main card */
-        .atm-card {
-          background: var(--panel);
-          border: 1px solid var(--border);
-          border-radius: 4px;
-          margin-top: 16px;
-          overflow: hidden;
-          box-shadow: 0 0 60px rgba(0,255,136,0.05), inset 0 0 60px rgba(0,0,0,0.5);
-          animation: bootup 0.6s 0.2s ease both;
-        }
+        .atm-card { background:var(--panel);border:1px solid var(--border);border-radius:4px;margin-top:14px;overflow:hidden;box-shadow:0 0 60px rgba(0,255,136,0.04),inset 0 0 60px rgba(0,0,0,0.4); }
+        .card-top-bar { background:var(--green-dark);border-bottom:1px solid var(--border);padding:8px 16px;display:flex;align-items:center;justify-content:space-between; }
+        .card-top-bar .label { font-family:var(--mono);font-size:11px;color:var(--green);letter-spacing:2px; }
+        .status-dot { width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green); }
+        .card-body { padding:24px 28px 28px; }
 
-        .card-top-bar {
-          background: var(--green-dark);
-          border-bottom: 1px solid var(--border);
-          padding: 8px 16px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-        }
-        .card-top-bar .label {
-          font-family: var(--mono);
-          font-size: 11px;
-          color: var(--green);
-          letter-spacing: 2px;
-        }
-        .card-top-bar .status-dot {
-          width: 6px; height: 6px;
-          border-radius: 50%;
-          background: var(--green);
-          box-shadow: 0 0 8px var(--green);
-        }
+        .atm-screen { background:#020f07;border:1px solid var(--border);border-radius:2px;padding:14px;margin-bottom:20px;min-height:52px;font-family:var(--mono);font-size:12px;color:var(--green); }
+        .screen-line { display:flex;align-items:flex-start;gap:8px;line-height:1.6; }
+        .screen-line .prefix { color:var(--text-dim);flex-shrink:0; }
+        .screen-line.error .msg   { color:var(--red); }
+        .screen-line.success .msg { color:var(--green); }
+        .screen-line.info .msg    { color:var(--amber); }
+        .screen-line.muted .msg   { color:var(--text-dim); }
 
-        .card-body { padding: 28px 32px 32px; }
+        .view { display:none; }
+        .view.active { display:block; }
 
-        /* Screen / display area */
-        .atm-screen {
-          background: #020f07;
-          border: 1px solid var(--border);
-          border-radius: 2px;
-          padding: 16px;
-          margin-bottom: 24px;
-          min-height: 64px;
-          font-family: var(--mono);
-          font-size: 13px;
-          color: var(--green);
-          position: relative;
-          overflow: hidden;
-        }
-        .atm-screen::before {
-          content: '';
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(180deg, rgba(0,255,136,0.03) 0%, transparent 100%);
-        }
-        .screen-line {
-          display: flex;
-          align-items: flex-start;
-          gap: 8px;
-          line-height: 1.6;
-        }
-        .screen-line .prefix { color: var(--text-dim); flex-shrink: 0; }
-        .screen-line .msg { flex: 1; }
-        .screen-line.error .msg { color: var(--red); }
-        .screen-line.success .msg { color: var(--green); }
-        .screen-line.info .msg { color: var(--amber); }
-        .screen-line.muted .msg { color: var(--text-dim); }
+        .field { margin-bottom:16px; }
+        .field label { display:block;font-size:10px;letter-spacing:4px;color:var(--text-dim);font-family:var(--mono);margin-bottom:7px;text-transform:uppercase; }
+        .field input { width:100%;background:#020f07;border:1px solid var(--border);border-radius:2px;padding:11px 13px;font-family:var(--mono);font-size:15px;color:var(--green);outline:none;letter-spacing:2px;transition:border-color 0.2s,box-shadow 0.2s; }
+        .field input::placeholder { color:var(--text-dim);letter-spacing:1px;font-size:12px; }
+        .field input:focus { border-color:var(--green);box-shadow:0 0 10px rgba(0,255,136,0.1); }
 
-        /* Balance display */
-        .balance-display {
-          text-align: center;
-          padding: 8px 0 4px;
-        }
-        .balance-display .bal-label {
-          font-size: 10px;
-          letter-spacing: 4px;
-          color: var(--text-dim);
-          font-family: var(--mono);
-        }
-        .balance-display .bal-amount {
-          font-family: var(--mono);
-          font-size: 32px;
-          color: var(--green);
-          text-shadow: 0 0 20px rgba(0,255,136,0.4);
-          letter-spacing: 2px;
-          margin-top: 4px;
-        }
+        .btn { width:100%;padding:13px;border:none;border-radius:2px;font-family:var(--sans);font-size:13px;font-weight:700;letter-spacing:4px;text-transform:uppercase;cursor:pointer;transition:all 0.15s; }
+        .btn-primary { background:var(--green);color:#020f07;box-shadow:0 0 16px rgba(0,255,136,0.15); }
+        .btn-primary:hover { box-shadow:0 0 28px rgba(0,255,136,0.3); }
+        .btn-ghost { background:transparent;color:var(--text-dim);border:1px solid var(--border);margin-top:9px; }
+        .btn-ghost:hover { border-color:var(--text-dim);color:var(--text); }
+        .btn:disabled { opacity:0.4;cursor:not-allowed; }
 
-        /* Sections (views) */
-        .view { display: none; }
-        .view.active { display: block; }
+        .menu-grid { display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px; }
+        .menu-btn { background:#020f07;border:1px solid var(--border);border-radius:2px;padding:16px 10px;cursor:pointer;text-align:center;transition:all 0.15s;color:var(--text);font-family:var(--sans); }
+        .menu-btn:hover { border-color:var(--green);background:var(--green-glow);color:var(--green); }
+        .menu-btn .menu-icon  { font-size:18px;margin-bottom:5px; }
+        .menu-btn .menu-label { display:block;font-size:10px;letter-spacing:3px;font-weight:600;text-transform:uppercase; }
 
-        /* Form elements */
-        .field { margin-bottom: 18px; }
-        .field label {
-          display: block;
-          font-size: 10px;
-          letter-spacing: 4px;
-          color: var(--text-dim);
-          font-family: var(--mono);
-          margin-bottom: 8px;
-          text-transform: uppercase;
-        }
-        .field input {
-          width: 100%;
-          background: #020f07;
-          border: 1px solid var(--border);
-          border-radius: 2px;
-          padding: 12px 14px;
-          font-family: var(--mono);
-          font-size: 16px;
-          color: var(--green);
-          outline: none;
-          letter-spacing: 2px;
-          transition: border-color 0.2s, box-shadow 0.2s;
-        }
-        .field input::placeholder { color: var(--text-dim); letter-spacing: 1px; font-size: 13px; }
-        .field input:focus {
-          border-color: var(--green);
-          box-shadow: 0 0 12px rgba(0,255,136,0.1);
-        }
+        .amount-hint { font-family:var(--mono);font-size:10px;color:var(--text-dim);margin-top:5px; }
+        .divider { border:none;border-top:1px solid var(--border);margin:18px 0; }
 
-        /* Buttons */
-        .btn {
-          width: 100%;
-          padding: 14px;
-          border: none;
-          border-radius: 2px;
-          font-family: var(--sans);
-          font-size: 14px;
-          font-weight: 700;
-          letter-spacing: 4px;
-          text-transform: uppercase;
-          cursor: pointer;
-          transition: all 0.15s;
-          position: relative;
-          overflow: hidden;
-        }
-        .btn::after {
-          content: '';
-          position: absolute;
-          inset: 0;
-          background: white;
-          opacity: 0;
-          transition: opacity 0.15s;
-        }
-        .btn:active::after { opacity: 0.05; }
+        .session-bar { display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border); }
+        .session-bar .card-info { font-family:var(--mono);font-size:10px;color:var(--text-dim); }
+        .session-bar .card-info span { color:var(--green); }
+        .eject-btn { font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--text-dim);background:none;border:1px solid var(--border);padding:4px 9px;border-radius:2px;cursor:pointer;transition:all 0.15s; }
+        .eject-btn:hover { color:var(--red);border-color:rgba(255,68,85,0.4); }
 
-        .btn-primary {
-          background: var(--green);
-          color: #020f07;
-          box-shadow: 0 0 20px rgba(0,255,136,0.2);
-        }
-        .btn-primary:hover { box-shadow: 0 0 30px rgba(0,255,136,0.35); }
+        .balance-display { text-align:center;padding:8px 0 4px; }
+        .bal-label  { font-size:10px;letter-spacing:4px;color:var(--text-dim);font-family:var(--mono); }
+        .bal-amount { font-family:var(--mono);font-size:30px;color:var(--green);text-shadow:0 0 20px rgba(0,255,136,0.35);letter-spacing:2px;margin-top:4px; }
 
-        .btn-ghost {
-          background: transparent;
-          color: var(--text-dim);
-          border: 1px solid var(--border);
-          margin-top: 10px;
-        }
-        .btn-ghost:hover { border-color: var(--text-dim); color: var(--text); }
+        .spinner { display:inline-block;width:11px;height:11px;border:2px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:middle;margin-right:7px; }
 
-        .btn-danger {
-          background: transparent;
-          color: var(--red);
-          border: 1px solid rgba(255,68,85,0.3);
-          margin-top: 10px;
-        }
-        .btn-danger:hover { background: rgba(255,68,85,0.08); }
+        .quick-amounts { display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:16px; }
+        .qa-btn { background:#020f07;border:1px solid var(--border);border-radius:2px;padding:9px 4px;cursor:pointer;text-align:center;transition:all 0.15s;color:var(--text-dim);font-family:var(--mono);font-size:11px; }
+        .qa-btn:hover { border-color:var(--green);color:var(--green); }
 
-        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .atm-footer { text-align:center;margin-top:12px;font-family:var(--mono);font-size:10px;color:var(--text-dim);letter-spacing:2px; }
 
-        /* Menu grid */
-        .menu-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 10px;
-          margin-bottom: 14px;
-        }
-        .menu-btn {
-          background: #020f07;
-          border: 1px solid var(--border);
-          border-radius: 2px;
-          padding: 18px 12px;
-          cursor: pointer;
-          text-align: center;
-          transition: all 0.15s;
-          color: var(--text);
-          font-family: var(--sans);
-        }
-        .menu-btn:hover {
-          border-color: var(--green);
-          background: var(--green-glow);
-          color: var(--green);
-        }
-        .menu-btn .menu-icon { font-size: 20px; margin-bottom: 6px; }
-        .menu-btn .menu-label {
-          display: block;
-          font-size: 11px;
-          letter-spacing: 3px;
-          font-weight: 600;
-          text-transform: uppercase;
-        }
+        /* ─── CRYPTO PANEL ─── */
+        .crypto-wrap { position:relative;z-index:10;width:520px;flex-shrink:0;animation:bootup 0.5s 0.15s ease both; }
 
-        /* Amount input section */
-        .amount-hint {
-          font-family: var(--mono);
-          font-size: 11px;
-          color: var(--text-dim);
-          margin-top: 6px;
-          letter-spacing: 1px;
-        }
+        .crypto-header { margin-bottom:10px; }
+        .ch-top { display:flex;align-items:center;justify-content:space-between; }
+        .crypto-title    { font-family:var(--mono);font-size:18px;color:var(--amber);letter-spacing:2px; }
+        .crypto-subtitle { font-size:10px;letter-spacing:3px;color:var(--text-dim);font-family:var(--mono);margin-top:4px; }
+        .live-badge { display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid rgba(255,187,0,0.3);border-radius:20px;font-family:var(--mono);font-size:10px;color:var(--amber);letter-spacing:2px; }
+        .live-badge .ldot { width:5px;height:5px;border-radius:50%;background:var(--amber);animation:pulse 1.5s infinite; }
 
-        /* Divider */
-        .divider {
-          border: none;
-          border-top: 1px solid var(--border);
-          margin: 20px 0;
-        }
+        .crypto-card { background:var(--panel);border:1px solid var(--border);border-radius:4px;overflow:hidden;box-shadow:0 0 40px rgba(255,187,0,0.03); }
+        .crypto-top-bar { background:#1a1200;border-bottom:1px solid var(--border);padding:8px 16px;display:flex;align-items:center;justify-content:space-between; }
+        .crypto-top-bar .label { font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:2px; }
+        .amber-dot { width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px var(--amber); }
 
-        /* Footer */
-        .atm-footer {
-          text-align: center;
-          margin-top: 14px;
-          font-family: var(--mono);
-          font-size: 10px;
-          color: var(--text-dim);
-          letter-spacing: 2px;
-          animation: bootup 0.6s 0.3s ease both;
-        }
+        /* Step blocks */
+        .step-block { border-bottom:1px solid var(--border);overflow:hidden; }
+        .step-block:last-child { border-bottom:none; }
 
-        /* Loading spinner */
-        .spinner {
-          display: inline-block;
-          width: 12px; height: 12px;
-          border: 2px solid var(--border);
-          border-top-color: var(--green);
-          border-radius: 50%;
-          animation: spin 0.7s linear infinite;
-          vertical-align: middle;
-          margin-right: 8px;
-        }
-        @keyframes spin { to { transform: rotate(360deg); } }
+        .step-header { display:flex;align-items:center;gap:12px;padding:12px 18px;cursor:pointer;transition:background 0.15s;user-select:none; }
+        .step-header:hover { background:rgba(255,255,255,0.02); }
 
-        /* Flicker animation for screen on transitions */
-        @keyframes flicker {
-          0%   { opacity: 0; }
-          10%  { opacity: 0.8; }
-          12%  { opacity: 0.2; }
-          14%  { opacity: 1; }
-          100% { opacity: 1; }
-        }
-        .flicker { animation: flicker 0.3s ease both; }
+        .step-num { width:24px;height:24px;border-radius:2px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;color:var(--text-dim);flex-shrink:0;transition:all 0.2s; }
+        .step-block.done        .step-num { border-color:var(--green);color:var(--green);background:rgba(0,255,136,0.08); }
+        .step-block.active-step .step-num { border-color:var(--amber);color:var(--amber);background:rgba(255,187,0,0.08);box-shadow:0 0 8px rgba(255,187,0,0.2); }
 
-        /* Session info bar */
-        .session-bar {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          margin-bottom: 16px;
-          padding-bottom: 14px;
-          border-bottom: 1px solid var(--border);
-        }
-        .session-bar .card-info {
-          font-family: var(--mono);
-          font-size: 11px;
-          color: var(--text-dim);
-          letter-spacing: 1px;
-        }
-        .session-bar .card-info span { color: var(--green); }
-        .eject-btn {
-          font-family: var(--mono);
-          font-size: 10px;
-          letter-spacing: 2px;
-          color: var(--text-dim);
-          background: none;
-          border: 1px solid var(--border);
-          padding: 4px 10px;
-          border-radius: 2px;
-          cursor: pointer;
-          transition: all 0.15s;
-        }
-        .eject-btn:hover { color: var(--red); border-color: rgba(255,68,85,0.4); }
+        .step-info   { flex:1; }
+        .step-name   { font-family:var(--sans);font-size:13px;font-weight:600;letter-spacing:2px;color:var(--text);text-transform:uppercase; }
+        .step-desc   { font-family:var(--mono);font-size:10px;color:var(--text-dim);margin-top:2px;letter-spacing:1px; }
+        .step-block.done        .step-name { color:var(--green); }
+        .step-block.active-step .step-name { color:var(--amber); }
+
+        .step-chevron { font-size:10px;color:var(--text-dim);transition:transform 0.2s; }
+        .step-block.expanded .step-chevron { transform:rotate(180deg); }
+
+        .step-body { display:none;padding:0 18px 16px;border-top:1px solid var(--border);background:#040e08; }
+        .step-block.expanded .step-body { display:block; }
+
+        .kv { margin-top:12px; }
+        .kv-label { font-family:var(--mono);font-size:9px;letter-spacing:3px;text-transform:uppercase;margin-bottom:5px;display:flex;align-items:center;gap:8px; }
+        .kv-label.green  { color:var(--green); }
+        .kv-label.amber  { color:var(--amber); }
+        .kv-label.blue   { color:var(--blue); }
+        .kv-label.red    { color:var(--red); }
+        .kv-label.purple { color:var(--purple); }
+
+        .kv-tag { display:inline-block;padding:1px 6px;border-radius:2px;font-size:8px;letter-spacing:2px; }
+        .kv-tag.enc   { background:rgba(255,68,85,0.12);color:var(--red);border:1px solid rgba(255,68,85,0.2); }
+        .kv-tag.dec   { background:rgba(0,255,136,0.08);color:var(--green);border:1px solid rgba(0,255,136,0.15); }
+        .kv-tag.key   { background:rgba(255,187,0,0.08);color:var(--amber);border:1px solid rgba(255,187,0,0.15); }
+
+        .kv-val { background:#020f07;border:1px solid var(--border);border-radius:2px;padding:9px 11px;font-family:var(--mono);font-size:10px;color:var(--text-dim);word-break:break-all;line-height:1.6;max-height:80px;overflow-y:auto;position:relative; }
+        .kv-val.highlight  { color:var(--green);border-color:rgba(0,255,136,0.2); }
+        .kv-val.encrypted  { color:var(--red);border-color:rgba(255,68,85,0.15); }
+        .kv-val.key-val    { color:var(--amber);border-color:rgba(255,187,0,0.15); }
+        .kv-val.match-val  { color:var(--green);border-color:rgba(0,255,136,0.3);background:rgba(0,255,136,0.04); }
+
+        .kv-val-wrap { position:relative; }
+        .copy-btn { position:absolute;top:6px;right:6px;background:var(--border);border:none;border-radius:2px;font-family:var(--mono);font-size:9px;color:var(--text-dim);padding:2px 6px;cursor:pointer;letter-spacing:1px;transition:all 0.15s; }
+        .copy-btn:hover { background:var(--green);color:#020f07; }
+
+        .flow-arrow { text-align:center;padding:6px 0;font-family:var(--mono);font-size:11px;color:var(--text-dim); }
+
+        .match-badge { display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 12px;border-radius:2px;font-family:var(--mono);font-size:11px;letter-spacing:2px; }
+        .match-badge.ok   { background:rgba(0,255,136,0.08);color:var(--green);border:1px solid rgba(0,255,136,0.2); }
+        .match-badge.fail { background:rgba(255,68,85,0.08);color:var(--red);border:1px solid rgba(255,68,85,0.2); }
+
+        .crypto-idle { text-align:center;padding:48px 24px;font-family:var(--mono);color:var(--text-dim);font-size:12px;letter-spacing:1px;line-height:2; }
+        .idle-icon { font-size:32px;margin-bottom:12px;opacity:0.4; }
+
+        .step-in { animation:stepIn 0.3s ease both; }
     </style>
 </head>
 <body>
 
+<!-- ══════════ ATM PANEL ══════════ -->
 <div class="atm-wrap">
     <div class="atm-header">
         <div class="bank-name">National Secure Bank</div>
         <div class="atm-title">[ ATM ]</div>
-        <div class="security-badge">
-            <span class="dot"></span>
-            RSA + AES ENCRYPTED
-        </div>
+        <div class="security-badge"><span class="dot"></span>RSA + AES ENCRYPTED</div>
     </div>
 
     <div class="atm-card">
@@ -423,18 +216,12 @@
             <span class="label" id="top-label">CARD ENTRY</span>
             <span class="status-dot"></span>
         </div>
-
         <div class="card-body">
-
-            <!-- Screen display -->
             <div class="atm-screen" id="atm-screen">
-                <div class="screen-line muted">
-                    <span class="prefix">&gt;</span>
-                    <span class="msg">Insert card to begin secure session.</span>
-                </div>
+                <div class="screen-line muted"><span class="prefix">&gt;</span><span class="msg">Insert card to begin secure session.</span></div>
             </div>
 
-            <!-- VIEW: Login -->
+            <!-- LOGIN -->
             <div class="view active" id="view-login">
                 <div class="field">
                     <label>Card Number</label>
@@ -447,35 +234,23 @@
                 <button class="btn btn-primary" id="login-btn" onclick="doLogin()">AUTHENTICATE</button>
             </div>
 
-            <!-- VIEW: Menu -->
+            <!-- MENU -->
             <div class="view" id="view-menu">
                 <div class="session-bar">
                     <div class="card-info">CARD <span id="session-card-display"></span></div>
                     <button class="eject-btn" onclick="doEject()">EJECT ⏏</button>
                 </div>
                 <div class="menu-grid">
-                    <div class="menu-btn" onclick="showView('balance')">
-                        <div class="menu-icon">◈</div>
-                        <span class="menu-label">Balance</span>
-                    </div>
-                    <div class="menu-btn" onclick="showView('deposit')">
-                        <div class="menu-icon">↓</div>
-                        <span class="menu-label">Deposit</span>
-                    </div>
-                    <div class="menu-btn" onclick="showView('withdraw')">
-                        <div class="menu-icon">↑</div>
-                        <span class="menu-label">Withdraw</span>
-                    </div>
-                    <div class="menu-btn" onclick="doEject()">
-                        <div class="menu-icon">⏏</div>
-                        <span class="menu-label">Exit</span>
-                    </div>
+                    <div class="menu-btn" onclick="showView('balance')"><div class="menu-icon">◈</div><span class="menu-label">Balance</span></div>
+                    <div class="menu-btn" onclick="showView('deposit')"><div class="menu-icon">↓</div><span class="menu-label">Deposit</span></div>
+                    <div class="menu-btn" onclick="showView('withdraw')"><div class="menu-icon">↑</div><span class="menu-label">Withdraw</span></div>
+                    <div class="menu-btn" onclick="doEject()"><div class="menu-icon">⏏</div><span class="menu-label">Exit</span></div>
                 </div>
             </div>
 
-            <!-- VIEW: Balance -->
+            <!-- BALANCE -->
             <div class="view" id="view-balance">
-                <div class="balance-display" id="balance-display">
+                <div class="balance-display">
                     <div class="bal-label">AVAILABLE BALANCE</div>
                     <div class="bal-amount" id="bal-amount">Rs. ---</div>
                 </div>
@@ -483,7 +258,7 @@
                 <button class="btn btn-ghost" onclick="showView('menu')">← BACK TO MENU</button>
             </div>
 
-            <!-- VIEW: Deposit -->
+            <!-- DEPOSIT -->
             <div class="view" id="view-deposit">
                 <div class="field">
                     <label>Deposit Amount (Rs.)</label>
@@ -494,38 +269,202 @@
                 <button class="btn btn-ghost" onclick="showView('menu')">← CANCEL</button>
             </div>
 
-            <!-- VIEW: Withdraw -->
+            <!-- WITHDRAW -->
             <div class="view" id="view-withdraw">
                 <div class="field">
                     <label>Withdrawal Amount (Rs.)</label>
                     <input type="number" id="withdraw-input" placeholder="Multiples of 100" min="100" max="20000" step="100"/>
                     <div class="amount-hint">Max: Rs. 20,000 · Multiples of 100 only</div>
                 </div>
-
-                <!-- Quick amount buttons -->
-                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px;">
-                    <button class="menu-btn" style="padding:10px 6px" onclick="setWithdrawAmount(500)"><span class="menu-label" style="letter-spacing:1px">₹500</span></button>
-                    <button class="menu-btn" style="padding:10px 6px" onclick="setWithdrawAmount(1000)"><span class="menu-label" style="letter-spacing:1px">₹1,000</span></button>
-                    <button class="menu-btn" style="padding:10px 6px" onclick="setWithdrawAmount(2000)"><span class="menu-label" style="letter-spacing:1px">₹2,000</span></button>
-                    <button class="menu-btn" style="padding:10px 6px" onclick="setWithdrawAmount(5000)"><span class="menu-label" style="letter-spacing:1px">₹5,000</span></button>
-                    <button class="menu-btn" style="padding:10px 6px" onclick="setWithdrawAmount(10000)"><span class="menu-label" style="letter-spacing:1px">₹10,000</span></button>
-                    <button class="menu-btn" style="padding:10px 6px" onclick="setWithdrawAmount(20000)"><span class="menu-label" style="letter-spacing:1px">₹20,000</span></button>
+                <div class="quick-amounts">
+                    <div class="qa-btn" onclick="setW(500)">Rs.500</div>
+                    <div class="qa-btn" onclick="setW(1000)">Rs.1,000</div>
+                    <div class="qa-btn" onclick="setW(2000)">Rs.2,000</div>
+                    <div class="qa-btn" onclick="setW(5000)">Rs.5,000</div>
+                    <div class="qa-btn" onclick="setW(10000)">Rs.10,000</div>
+                    <div class="qa-btn" onclick="setW(20000)">Rs.20,000</div>
                 </div>
-
                 <button class="btn btn-primary" onclick="doWithdraw()">WITHDRAW</button>
                 <button class="btn btn-ghost" onclick="showView('menu')">← CANCEL</button>
             </div>
-
-        </div><!-- card-body -->
-    </div><!-- atm-card -->
-
-    <div class="atm-footer">
-        SECURE CHANNEL · TLS ENCRYPTED · SESSION PROTECTED
+        </div>
     </div>
+    <div class="atm-footer">SECURE CHANNEL · RSA 2048 · AES-256-CBC</div>
 </div>
 
+
+<!-- ══════════ CRYPTO PANEL ══════════ -->
+<div class="crypto-wrap">
+    <div class="crypto-header">
+        <div class="ch-top">
+            <div>
+                <div class="crypto-title">CRYPTO INSPECTOR</div>
+                <div class="crypto-subtitle">LIVE RSA + AES KEY EXCHANGE VISUALIZER</div>
+            </div>
+            <div class="live-badge"><span class="ldot"></span>LIVE</div>
+        </div>
+    </div>
+
+    <div class="crypto-card">
+        <div class="crypto-top-bar">
+            <span class="label">ENCRYPTION PIPELINE</span>
+            <span class="amber-dot"></span>
+        </div>
+        <div class="crypto-body" id="crypto-body">
+
+            <div class="crypto-idle" id="crypto-idle">
+                <div class="idle-icon">🔐</div>
+                Waiting for transaction...<br/>
+                <span style="font-size:10px;opacity:0.6">Each transaction will reveal the full<br/>RSA key exchange + AES encryption live.</span>
+            </div>
+
+            <div id="crypto-steps" style="display:none;">
+
+                <!-- Step 1: RSA Key Generation -->
+                <div class="step-block" id="s1">
+                    <div class="step-header" onclick="toggleStep('s1')">
+                        <div class="step-num">01</div>
+                        <div class="step-info">
+                            <div class="step-name">RSA Key Generation</div>
+                            <div class="step-desc">Server generates 2048-bit RSA public/private key pair</div>
+                        </div>
+                        <div class="step-chevron">▼</div>
+                    </div>
+                    <div class="step-body">
+                        <div class="kv">
+                            <div class="kv-label green">RSA Public Key — sent to ATM client <span class="kv-tag key">PUBLIC</span></div>
+                            <div class="kv-val-wrap">
+                                <div class="kv-val key-val" id="s1-pubkey">—</div>
+                                <button class="copy-btn" onclick="copyVal('s1-pubkey')">COPY</button>
+                            </div>
+                        </div>
+                        <div class="kv">
+                            <div class="kv-label red">RSA Private Key — never leaves server <span class="kv-tag enc">PRIVATE</span></div>
+                            <div class="kv-val-wrap">
+                                <div class="kv-val encrypted" id="s1-privkey">—</div>
+                                <button class="copy-btn" onclick="copyVal('s1-privkey')">COPY</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: AES Key -->
+                <div class="step-block" id="s2">
+                    <div class="step-header" onclick="toggleStep('s2')">
+                        <div class="step-num">02</div>
+                        <div class="step-info">
+                            <div class="step-name">AES Session Key</div>
+                            <div class="step-desc">Client generates AES-256 key, encrypts it with RSA public key</div>
+                        </div>
+                        <div class="step-chevron">▼</div>
+                    </div>
+                    <div class="step-body">
+                        <div class="kv">
+                            <div class="kv-label green">AES-256 Session Key (plain) <span class="kv-tag dec">PLAINTEXT</span></div>
+                            <div class="kv-val-wrap">
+                                <div class="kv-val highlight" id="s2-aesplain">—</div>
+                                <button class="copy-btn" onclick="copyVal('s2-aesplain')">COPY</button>
+                            </div>
+                        </div>
+                        <div class="flow-arrow">↓ encrypted with RSA public key ↓</div>
+                        <div class="kv">
+                            <div class="kv-label red">AES Key (RSA encrypted — sent over network) <span class="kv-tag enc">ENCRYPTED</span></div>
+                            <div class="kv-val-wrap">
+                                <div class="kv-val encrypted" id="s2-aesenc">—</div>
+                                <button class="copy-btn" onclick="copyVal('s2-aesenc')">COPY</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Server decrypts AES -->
+                <div class="step-block" id="s3">
+                    <div class="step-header" onclick="toggleStep('s3')">
+                        <div class="step-num">03</div>
+                        <div class="step-info">
+                            <div class="step-name">Server Decrypts AES Key</div>
+                            <div class="step-desc">Server uses RSA private key to recover the AES session key</div>
+                        </div>
+                        <div class="step-chevron">▼</div>
+                    </div>
+                    <div class="step-body">
+                        <div class="kv">
+                            <div class="kv-label amber">AES Key recovered by server <span class="kv-tag dec">DECRYPTED</span></div>
+                            <div class="kv-val-wrap">
+                                <div class="kv-val match-val" id="s3-aesdec">—</div>
+                                <button class="copy-btn" onclick="copyVal('s3-aesdec')">COPY</button>
+                            </div>
+                        </div>
+                        <div id="s3-match-badge"></div>
+                    </div>
+                </div>
+
+                <!-- Step 4: Transaction encrypted -->
+                <div class="step-block" id="s4">
+                    <div class="step-header" onclick="toggleStep('s4')">
+                        <div class="step-num">04</div>
+                        <div class="step-info">
+                            <div class="step-name">Transaction Encrypted</div>
+                            <div class="step-desc">Client encrypts PIN + details with AES-256-CBC + random IV</div>
+                        </div>
+                        <div class="step-chevron">▼</div>
+                    </div>
+                    <div class="step-body">
+                        <div class="kv">
+                            <div class="kv-label green">Plaintext payload <span class="kv-tag dec">PLAINTEXT</span></div>
+                            <div class="kv-val-wrap">
+                                <div class="kv-val highlight" id="s4-plain">—</div>
+                                <button class="copy-btn" onclick="copyVal('s4-plain')">COPY</button>
+                            </div>
+                        </div>
+                        <div class="flow-arrow">↓ AES-256-CBC encrypt (with random IV prepended) ↓</div>
+                        <div class="kv">
+                            <div class="kv-label red">Encrypted payload — travels over network <span class="kv-tag enc">ENCRYPTED</span></div>
+                            <div class="kv-val-wrap">
+                                <div class="kv-val encrypted" id="s4-enc">—</div>
+                                <button class="copy-btn" onclick="copyVal('s4-enc')">COPY</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 5: Server response -->
+                <div class="step-block" id="s5">
+                    <div class="step-header" onclick="toggleStep('s5')">
+                        <div class="step-num">05</div>
+                        <div class="step-info">
+                            <div class="step-name">Encrypted Server Response</div>
+                            <div class="step-desc">Server encrypts result; client decrypts with same AES key</div>
+                        </div>
+                        <div class="step-chevron">▼</div>
+                    </div>
+                    <div class="step-body">
+                        <div class="kv">
+                            <div class="kv-label red">Encrypted server response <span class="kv-tag enc">ENCRYPTED</span></div>
+                            <div class="kv-val-wrap">
+                                <div class="kv-val encrypted" id="s5-enc">—</div>
+                                <button class="copy-btn" onclick="copyVal('s5-enc')">COPY</button>
+                            </div>
+                        </div>
+                        <div class="flow-arrow">↓ AES-256-CBC decrypt ↓</div>
+                        <div class="kv">
+                            <div class="kv-label green">Decrypted response — client reads this <span class="kv-tag dec">DECRYPTED</span></div>
+                            <div class="kv-val-wrap">
+                                <div class="kv-val highlight" id="s5-dec">—</div>
+                                <button class="copy-btn" onclick="copyVal('s5-dec')">COPY</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div><!-- crypto-steps -->
+        </div>
+    </div>
+</div><!-- crypto-wrap -->
+
+
 <script>
-    const API = 'http://localhost:8080/api/atm/transaction';
+    const API_CRYPTO = 'http://localhost:8080/api/atm/crypto-demo';
 
     let sessionCard = null;
     let sessionPin  = null;
@@ -533,92 +472,97 @@
     // ── View switching ──────────────────────────────────────────────────────────
     function showView(name) {
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-      document.getElementById('view-' + name).classList.add('active', 'flicker');
-      setTimeout(() => document.getElementById('view-' + name).classList.remove('flicker'), 400);
-
-      const labels = {
-        login:    'CARD ENTRY',
-        menu:     'SELECT TRANSACTION',
-        balance:  'BALANCE INQUIRY',
-        deposit:  'DEPOSIT FUNDS',
-        withdraw: 'CASH WITHDRAWAL'
-      };
+      document.getElementById('view-' + name).classList.add('active');
+      const labels = { login:'CARD ENTRY', menu:'SELECT TRANSACTION', balance:'BALANCE INQUIRY', deposit:'DEPOSIT FUNDS', withdraw:'CASH WITHDRAWAL' };
       document.getElementById('top-label').textContent = labels[name] || name.toUpperCase();
-
       if (name === 'balance') fetchBalance();
     }
 
-    // ── Screen display ──────────────────────────────────────────────────────────
     function setScreen(msg, type = 'muted') {
-      const screen = document.getElementById('atm-screen');
-      screen.innerHTML = `
-        <div class="screen-line ${type} flicker">
-          <span class="prefix">&gt;</span>
-          <span class="msg">${msg}</span>
-        </div>`;
+      document.getElementById('atm-screen').innerHTML =
+        `<div class="screen-line ${type}"><span class="prefix">&gt;</span><span class="msg">${msg}</span></div>`;
     }
-
     function setScreenLoading(msg) {
-      document.getElementById('atm-screen').innerHTML = `
-        <div class="screen-line muted flicker">
-          <span class="prefix">&gt;</span>
-          <span class="msg"><span class="spinner"></span>${msg}</span>
-        </div>`;
+      document.getElementById('atm-screen').innerHTML =
+        `<div class="screen-line muted"><span class="prefix">&gt;</span><span class="msg"><span class="spinner"></span>${msg}</span></div>`;
     }
 
-    // ── API call ────────────────────────────────────────────────────────────────
-    async function callAPI(type, amount = 0) {
-      const body = JSON.stringify({
-        card:   sessionCard,
-        pin:    sessionPin,
-        type:   type,
-        amount: amount
-      });
+    // ── Crypto panel ────────────────────────────────────────────────────────────
+    function trunc(str, n = 80) { return str && str.length > n ? str.slice(0,n) + '...' : str; }
 
-      const res  = await fetch(API, {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    body
-      });
+    function fillCryptoPanel(data) {
+      document.getElementById('crypto-idle').style.display  = 'none';
+      document.getElementById('crypto-steps').style.display = 'block';
+
+      setText('s1-pubkey',  trunc(data.rsaPublicKey));
+      setText('s1-privkey', trunc(data.rsaPrivateKey));
+      done('s1'); expand('s1');
+
+      setText('s2-aesplain', data.aesKeyPlain);
+      setText('s2-aesenc',   trunc(data.aesKeyEncrypted));
+      done('s2'); expand('s2');
+
+      setText('s3-aesdec', data.aesKeyDecrypted);
+      document.getElementById('s3-match-badge').innerHTML = data.aesKeyMatch
+        ? `<div class="match-badge ok">&#10003; AES KEY MATCH — Shared secret established</div>`
+        : `<div class="match-badge fail">&#10007; KEY MISMATCH — Exchange failed</div>`;
+      done('s3'); expand('s3');
+
+      setText('s4-plain', data.payloadPlain);
+      setText('s4-enc',   trunc(data.payloadEncrypted));
+      done('s4'); expand('s4');
+
+      setText('s5-enc', trunc(data.responseEncrypted));
+      setText('s5-dec', data.responseDecrypted);
+      done('s5'); expand('s5');
+    }
+
+    function setText(id, val) { document.getElementById(id).textContent = val || '—'; }
+    function done(id)   { const el = document.getElementById(id); el.classList.remove('active-step'); el.classList.add('done','step-in'); }
+    function expand(id) { document.getElementById(id).classList.add('expanded'); }
+
+    function toggleStep(id) { document.getElementById(id).classList.toggle('expanded'); }
+
+    function copyVal(id) {
+      navigator.clipboard.writeText(document.getElementById(id).textContent);
+    }
+
+    // ── API ─────────────────────────────────────────────────────────────────────
+    async function callCryptoDemo(type, amount = 0) {
+      const body = JSON.stringify({ card: sessionCard, pin: sessionPin, type, amount });
+      const res  = await fetch(API_CRYPTO, { method:'POST', headers:{'Content-Type':'application/json'}, body });
       return await res.json();
     }
 
     // ── Login ───────────────────────────────────────────────────────────────────
     async function doLogin() {
-      const card = document.getElementById('card-input').value.replace(/\s/g, '');
+      const card = document.getElementById('card-input').value.replace(/\s/g,'');
       const pin  = document.getElementById('pin-input').value.trim();
 
       if (card.length !== 16) { setScreen('Card number must be 16 digits.', 'error'); return; }
       if (pin.length < 4 || pin.length > 6) { setScreen('PIN must be 4-6 digits.', 'error'); return; }
 
-      sessionCard = card;
-      sessionPin  = pin;
-
-      setScreenLoading('Establishing encrypted channel...');
+      sessionCard = card; sessionPin = pin;
       document.getElementById('login-btn').disabled = true;
+      setScreenLoading('Establishing encrypted channel...');
 
       try {
-        const data = await callAPI('BALANCE');
+        const data   = await callCryptoDemo('BALANCE');
+        fillCryptoPanel(data);
+        const parsed = JSON.parse(data.responseDecrypted);
 
-        if (data.status === 'ERROR') {
-          setScreen(data.message, 'error');
-          sessionCard = null;
-          sessionPin  = null;
+        if (parsed.status === 'ERROR') {
+          setScreen(parsed.message, 'error');
+          sessionCard = null; sessionPin = null;
           document.getElementById('login-btn').disabled = false;
           return;
         }
-
-        // Success
         setScreen('Authentication successful. Session active.', 'success');
-        document.getElementById('session-card-display').textContent =
-          '**** **** **** ' + card.slice(-4);
-
-        setTimeout(() => showView('menu'), 800);
-
-      } catch (e) {
-        setScreen('Cannot reach server. Is the backend running on :8080?', 'error');
-        sessionCard = null;
-        sessionPin  = null;
+        document.getElementById('session-card-display').textContent = '**** **** **** ' + card.slice(-4);
+        setTimeout(() => showView('menu'), 900);
+      } catch(e) {
+        setScreen('Cannot reach server. Is backend running on :8080?', 'error');
+        sessionCard = null; sessionPin = null;
         document.getElementById('login-btn').disabled = false;
       }
     }
@@ -627,98 +571,77 @@
     async function fetchBalance() {
       setScreen('Fetching balance...', 'muted');
       document.getElementById('bal-amount').textContent = 'Rs. ---';
-
       try {
-        const data = await callAPI('BALANCE');
-        if (data.status === 'SUCCESS') {
-          document.getElementById('bal-amount').textContent =
-            'Rs. ' + Number(data.balance).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+        const data   = await callCryptoDemo('BALANCE');
+        fillCryptoPanel(data);
+        const parsed = JSON.parse(data.responseDecrypted);
+        if (parsed.status === 'SUCCESS') {
+          document.getElementById('bal-amount').textContent = 'Rs. ' + Number(parsed.balance).toLocaleString('en-IN', {minimumFractionDigits:2});
           setScreen('Balance retrieved successfully.', 'success');
-        } else {
-          setScreen(data.message, 'error');
-        }
-      } catch (e) {
-        setScreen('Network error.', 'error');
-      }
+        } else { setScreen(parsed.message, 'error'); }
+      } catch(e) { setScreen('Network error.', 'error'); }
     }
 
     // ── Deposit ─────────────────────────────────────────────────────────────────
     async function doDeposit() {
       const amount = parseFloat(document.getElementById('deposit-input').value);
       if (!amount || amount <= 0) { setScreen('Enter a valid deposit amount.', 'error'); return; }
-
       setScreenLoading('Processing deposit...');
-
       try {
-        const data = await callAPI('DEPOSIT', amount);
-        if (data.status === 'SUCCESS') {
-          setScreen(data.message, 'success');
+        const data   = await callCryptoDemo('DEPOSIT', amount);
+        fillCryptoPanel(data);
+        const parsed = JSON.parse(data.responseDecrypted);
+        if (parsed.status === 'SUCCESS') {
+          setScreen(parsed.message, 'success');
           document.getElementById('deposit-input').value = '';
           setTimeout(() => showView('menu'), 1500);
-        } else {
-          setScreen(data.message, 'error');
-        }
-      } catch (e) {
-        setScreen('Network error.', 'error');
-      }
+        } else { setScreen(parsed.message, 'error'); }
+      } catch(e) { setScreen('Network error.', 'error'); }
     }
 
     // ── Withdraw ────────────────────────────────────────────────────────────────
-    function setWithdrawAmount(val) {
-      document.getElementById('withdraw-input').value = val;
-    }
+    function setW(v) { document.getElementById('withdraw-input').value = v; }
 
     async function doWithdraw() {
       const amount = parseFloat(document.getElementById('withdraw-input').value);
       if (!amount || amount <= 0) { setScreen('Enter a valid withdrawal amount.', 'error'); return; }
-
       setScreenLoading('Processing withdrawal...');
-
       try {
-        const data = await callAPI('WITHDRAW', amount);
-        if (data.status === 'SUCCESS') {
-          setScreen(data.message, 'success');
+        const data   = await callCryptoDemo('WITHDRAW', amount);
+        fillCryptoPanel(data);
+        const parsed = JSON.parse(data.responseDecrypted);
+        if (parsed.status === 'SUCCESS') {
+          setScreen(parsed.message, 'success');
           document.getElementById('withdraw-input').value = '';
           setTimeout(() => showView('menu'), 1800);
         } else {
-          setScreen(data.message, 'error');
-          if (data.code === 'CARD_LOCKED') {
-            setTimeout(() => doEject(), 2000);
-          }
+          setScreen(parsed.message, 'error');
+          if (parsed.code === 'CARD_LOCKED') setTimeout(() => doEject(), 2000);
         }
-      } catch (e) {
-        setScreen('Network error.', 'error');
-      }
+      } catch(e) { setScreen('Network error.', 'error'); }
     }
 
     // ── Eject ───────────────────────────────────────────────────────────────────
     function doEject() {
-      sessionCard = null;
-      sessionPin  = null;
+      sessionCard = null; sessionPin = null;
       document.getElementById('card-input').value = '';
       document.getElementById('pin-input').value  = '';
       document.getElementById('login-btn').disabled = false;
       setScreen('Card ejected. Thank you for banking with us.', 'info');
-      setTimeout(() => {
-        setScreen('Insert card to begin secure session.', 'muted');
-        showView('login');
-      }, 1500);
+      setTimeout(() => { setScreen('Insert card to begin secure session.', 'muted'); showView('login'); }, 1500);
     }
 
-    // Enter key support
+    // Enter key
     document.addEventListener('keydown', e => {
-      if (e.key === 'Enter') {
-        const activeView = document.querySelector('.view.active')?.id;
-        if (activeView === 'view-login')    doLogin();
-        if (activeView === 'view-deposit')  doDeposit();
-        if (activeView === 'view-withdraw') doWithdraw();
-      }
+      if (e.key !== 'Enter') return;
+      const av = document.querySelector('.view.active')?.id;
+      if (av === 'view-login')    doLogin();
+      if (av === 'view-deposit')  doDeposit();
+      if (av === 'view-withdraw') doWithdraw();
     });
 
-    // Format card number with spaces as user types
     document.getElementById('card-input').addEventListener('input', function() {
-      let v = this.value.replace(/\D/g, '').slice(0, 16);
-      this.value = v;
+      this.value = this.value.replace(/\D/g,'').slice(0,16);
     });
 </script>
 </body>
